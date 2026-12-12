@@ -1,6 +1,6 @@
 # Build and setup
 
-Run commands from the repository root. These tools assume a working, separately provisioned game installation. Building the helpers does not install Wine, configure a server or populate a bottle.
+For a fresh setup, start with the [README](README.md). Run the commands here from the repository root.
 
 ## Local environments
 
@@ -24,6 +24,47 @@ CrossOver reads `drive_c/users/crossover/AppData/Roaming/spicetools.xml`. The Wi
 
 Set the main display to 120 Hz if available and choose a stereo output at 44.1 kHz. Connect the controller before opening SpiceCFG. Both runtimes enable the subscreen. Page Up toggles it on the reference setup.
 
+## Install the CrossOver decoder
+
+CrossOver checks for this plugin even when using shared WASAPI. Skip this section for standalone Wine, which uses its own GStreamer framework.
+
+Download the **runtime** `gstreamer-1.0-1.24.13-universal.pkg` from [GStreamer’s macOS archive](https://gstreamer.freedesktop.org/data/pkg/osx/1.24.13/) to Downloads. Verify it against the published SHA-256 checksum. The commands below unpack only the required libraries into a new private codec directory. They use the Intel slices to match CrossOver 26.3 and adjust the library paths on the copies. They leave the app and system libraries alone.
+
+Use the same Terminal tab as the README, with `game` set to the new bottle’s `drive_c/MWT`. If you already have a working `codec` folder, skip this step.
+
+```bash
+(
+  set -eu
+  cd "${game:?Set game first}"
+  work=$(mktemp -d)
+  pkgutil --expand "$HOME/Downloads/gstreamer-1.0-1.24.13-universal.pkg" "$work/pkg"
+  tar -xf "$work/pkg/gstreamer-1.0-libav-1.24.13-universal.pkg/Payload" -C "$work" './lib/*'
+  mkdir codec
+  mkdir codec/plugins
+  plugin=codec/plugins/libgstlibav.dylib
+  lipo "$work/lib/gstreamer-1.0/libgstlibav.dylib" -thin x86_64 -output "$plugin"
+  for lib in libavcodec.60 libavfilter.9 libavformat.60 libavutil.58 libswresample.4
+  do
+    lipo "$work/lib/$lib.dylib" -thin x86_64 -output "codec/$lib.dylib"
+  done
+  for file in codec/*.dylib "$plugin"
+  do
+    base=@loader_path
+    if [ "$file" = "$plugin" ]; then base=@loader_path/..; fi
+    for dep in libavcodec.60 libavfilter.9 libavformat.60 libavutil.58 libswresample.4
+    do
+      install_name_tool -change "@rpath/$dep.dylib" "$base/$dep.dylib" "$file"
+    done
+    install_name_tool -change @rpath/libz.1.dylib /usr/lib/libz.1.dylib \
+      -change @rpath/libbz2.1.dylib /usr/lib/libbz2.1.0.dylib "$file"
+    codesign -f -s - "$file"
+  done
+  file "$plugin"
+)
+```
+
+Check that the last line reports `x86_64`. Continue with [audio setup](README.md#5-set-up-audio).
+
 ## Core Audio and ASIO
 
 Use Apple Clang and Zig (tested with 0.14.1). Supply the matching ASIO headers from your own Spice2x source checkout. No SDK or source archive is extracted from the game directory.
@@ -45,6 +86,8 @@ With the game closed, put `mwt-output` and `MWTAudio.dll` in the private `drive_
 The driver and helper share the fixed path `C:\MWT\coreaudio.pcm`. Run one instance per environment. CrossOver can also select shared WASAPI with `MWT_AUDIO=wasapi`.
 
 ### Optional CrossOver adaptive sync
+
+The optional helper compares the backing track with scheduled sounds. It can speed up playback by up to 1.1% to compensate for sustained drift. This can raise pitch slightly. It takes time to converge and supports only certain chart and sound bank formats.
 
 Use native FFmpeg development libraries (tested with Homebrew FFmpeg 9). Set `FFMPEG_PREFIX` if the prefix differs from `/opt/homebrew/opt/ffmpeg`.
 

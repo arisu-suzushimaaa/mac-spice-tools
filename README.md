@@ -1,76 +1,252 @@
 # Mac Wine Tools
 
-**spice.command** opens the game mode menu. Press Return for offline manual play in CrossOver, or enter a number to choose another mode. **spicecfg.command** opens settings directly. Close one before starting the other.
+Run a compatible Windows rhythm game on Apple silicon through CrossOver or Gcenx Wine. Graphics use Direct3D 9 → DXVK → MoltenVK → Metal.
 
-Launch scripts and a Core Audio bridge for running an existing Windows rhythm game setup on Apple silicon. The launchers target CrossOver or Gcenx Wine. The reference graphics setup uses Direct3D 9 → DXVK → MoltenVK → Metal.
+- **`spice.command`** opens the game menu. Press Return for CrossOver offline or enter a [mode number](#play).
+- **`spicecfg.command`** opens controller and game settings in CrossOver. For standalone Wine, use the [Wine settings command](#6-configure-your-controller).
 
-**Source only.** Bring your own authorized installation, Wine environment, third-party dependencies and local settings. This repository contains no game data, music, charts, artwork, proprietary executables, account profiles, server configuration or bundled DLLs.
+This repository contains the launchers and audio helper source. You supply your own authorized installation, compatible Spice2x loader, Windows libraries and local settings. Keep all of them outside Git.
 
-## Start here
+## 1. Choose one runtime
 
-- **To work on the code**, run the checks below. They use generated inputs and need no game or bottle.
-- **To play**, use a configured environment and fill in [private settings](#private-settings). See [Build and setup](BUILD.md) for the expected files, ASIO registration and optional audio correction.
-- **To move to a second Mac**, transfer the configured bottle or Wine prefix privately. Cloning this repository transfers only the tools. Recheck absolute links to the drive and home directory, and verify controller mappings before signing in.
+| | CrossOver | Gcenx Wine |
+| --- | --- | --- |
+| Reference version | 26.3 | Wine Devel 11.23 |
+| Cost | Paid | Free |
+| First audio setup | Shared WASAPI | Build and register the Core Audio bridge |
+| Video and audio decoding | Install the private decoder in step 4 | Uses the engine’s GStreamer framework |
+| First offline launch | `bash spice.command 1` | `bash spice.command 3` |
 
-With Apple Command Line Tools and Python 3 installed on macOS, run this check from the repository root.
+The reference setup used macOS 27 and Intel components through [Rosetta](https://support.apple.com/en-us/102527). Accept the macOS installation prompt if it appears. macOS 28 and ARM64 Wine with FEX are unverified.
 
-```bash
-bash tests/check.sh
-```
+## 2. Get the tools and check the files
 
-The launchers look for a private `contents` directory **beside** this checkout. The bottle's `C:\MWT\data` link must resolve to the same `contents/data` directory. For a different location, set `MWT_CONTENTS` to an absolute path for that launch.
+Open Terminal. If `xcode-select -p` reports no developer tools, run `xcode-select --install` and wait for installation to finish.
+
+On GitHub, choose **Code → Download ZIP** and unzip it. Rename the extracted folder `mac-wine-tools`. Place it beside your private `contents` folder. If you received a Git bundle instead, run `git clone mac-wine-tools.bundle mac-wine-tools` from the folder containing the bundle.
 
 ```text
 workspace/
-├── contents/          private installation, outside Git
-│   └── data/
-└── mac-wine-tools/      this repository
+├── mac-wine-tools/
+│   ├── spice.command
+│   ├── spicecfg.command
+│   └── …
+└── contents/
+    ├── data/
+    ├── dev/
+    ├── modules/
+    ├── patches/
+    ├── prop/
+    ├── stubs/
+    ├── spice64.exe
+    └── spicecfg.exe
 ```
+
+Use a 64-bit Spice2x release compatible with your installation. Keep its source checkout handy if you plan to build the audio bridge. The examples assume the layout above. You can keep `contents` on an external drive.
+
+Type `cd ` with a trailing space, drag the **mac-wine-tools** folder into Terminal and press Return. Run the following commands. The tests use synthetic inputs and do not start the game.
 
 ```bash
-MWT_CONTENTS="/path/to/contents" bash "./spice.command" 1
+/usr/bin/python3 --version
+bash tests/check.sh
 ```
 
-## Private settings
+Continue if the checks pass. Keep **one Terminal tab** open for the rest of setup. Each block uses variables from earlier steps. Stop if a command fails.
 
-Create `~/Library/Application Support/Mac Wine Tools/launch.conf` outside the repository. Replace the example values with those from your installed loader, matching the exact profile name in your XML. Values are literal, one per line. Omit quotation marks. An alternate file can be selected with `MWT_CONFIG`.
+```bash
+root="$HOME/Library/Application Support/Mac Wine Tools"
+mkdir -p "$root"
+content=$(cd ../contents && pwd -P)
+ls "$content/data/graphic/0/title.ifs"
+```
+
+If `contents` is elsewhere, replace `../contents` above with its quoted absolute path and repeat the last two commands. Save that path in step 7.
+
+## 3. Create the Windows environment
+
+Follow **A or B**. A bottle or prefix is the folder where the runtime stores its Windows drive and registry.
+
+### A. CrossOver
+
+Install [CrossOver](https://support.codeweavers.com/en_US/crossover-mac-user-guide) in Applications. Open it, choose **Bottle → New Bottle**, name it exactly `WineTools` and select **Windows 10 64-bit**. Wait for creation to finish.
+
+```bash
+prefix="$HOME/Library/Application Support/CrossOver/Bottles/WineTools"
+cx="/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine"
+run_windows() { "$cx" --bottle WineTools --wait "$@"; }
+ls -d "$cx" "$prefix/drive_c"
+```
+
+Continue at [step 4](#4-add-the-private-files).
+
+### B. Gcenx Wine
+
+Download [Gcenx Wine Devel](https://github.com/Gcenx/macOS_Wine_builds/releases) and extract it. Create the engine folder with `mkdir -p "$root/engine"` and open it with `open "$root/engine"`. Place **Wine Devel.app** directly inside that folder. Initialize the dedicated prefix below.
+
+```bash
+engine="$root/engine/Wine Devel.app/Contents/Resources/wine"
+prefix="$root/prefix"
+export WINEPREFIX="$prefix"
+export PATH="$engine/bin:$PATH"
+run_windows() { "$engine/bin/wine" "$@"; }
+WINEDLLOVERRIDES="winemenubuilder.exe=d" run_windows wineboot -u
+ls -d "$engine/bin/wine" "$prefix/drive_c"
+```
+
+## 4. Add the private files
+
+Both runtimes expect the game in `C:\MWT`. This block creates a **new** directory and links the large data folder in place. If `MWT` already exists, inspect it against the [expected files](BUILD.md#local-environments) before continuing. Keep the drive mounted whenever you play.
+
+```bash
+game="$prefix/drive_c/MWT"
+(
+  set -eu
+  test -n "$content"
+  test -f "$content/data/graphic/0/title.ifs"
+  mkdir "$game"
+  for item in dev modules patches prop stubs spice64.exe spicecfg.exe
+  do
+    cp -R "$content/$item" "$game/"
+  done
+  ln -s "$content/data" "$game/data"
+  cp mwt-vsync.conf "$game/"
+  test "$game/data" -ef "$content/data"
+)
+open "$game"
+```
+
+Copy **`x64/d3d9.dll`** from a [DXVK build for macOS](https://github.com/Gcenx/DXVK-macOS/releases) with D3D9 and MoltenVK support into the folder that opened. The reference build used the 1.10.3 async Metal D3D9 fixes. Check that the archive actually contains the x64 D3D9 library.
+
+Download [Microsoft DirectX End-User Runtimes (June 2010)](https://www.microsoft.com/en-us/download/details.aspx?id=8109) to Downloads. These commands extract the two additional 64-bit DLLs. The launchers set the Wine overrides automatically.
+
+```bash
+(
+  set -eu
+  dx=$(mktemp -d)
+  tar -xf "$HOME/Downloads/directx_Jun2010_redist.exe" -C "$dx" \
+    Jun2010_d3dx9_43_x64.cab Jun2010_D3DCompiler_43_x64.cab
+  tar -xf "$dx/Jun2010_d3dx9_43_x64.cab" -C "$game" d3dx9_43.dll
+  tar -xf "$dx/Jun2010_D3DCompiler_43_x64.cab" -C "$game" D3DCompiler_43.dll
+  file "$game/d3d9.dll" "$game/d3dx9_43.dll" "$game/D3DCompiler_43.dll"
+)
+```
+
+All three files should report `PE32+` and `x86-64`.
+
+**CrossOver users** should [install the CrossOver decoder](BUILD.md#install-the-crossover-decoder) before continuing. The launcher checks for `codec/plugins/libgstlibav.dylib` on every start.
+
+## 5. Set up audio
+
+In **Audio MIDI Setup**, select your output device and choose stereo at **44,100 Hz** if available. Set your main display to 120 Hz if supported. The supplied graphics configuration caps the frame rate at 120 FPS. Actual performance depends on the display and hardware.
+
+**CrossOver** can skip to [step 6](#6-configure-your-controller) for a first run with shared WASAPI. **Gcenx Wine requires the following bridge.** CrossOver users can also install it for ASIO output and [optional adaptive sync](BUILD.md#optional-crossover-adaptive-sync).
+
+Download [Zig 0.14.1](https://ziglang.org/download/) for Apple silicon and extract it. Replace both example paths below. `ASIO_INCLUDE` must contain `iasiodrv.h`. `ZIG` must point to the executable.
+
+```bash
+export ASIO_INCLUDE="/path/to/spice2x/external/asio"
+export ZIG="/path/to/zig"
+(
+  set -eu
+  "$ZIG" version
+  bash Audio/build.sh Audio/bin
+  install -m 755 Audio/bin/mwt-output "$game/mwt-output"
+  install -m 644 Audio/bin/MWTAudio.dll "$game/MWTAudio.dll"
+)
+```
+
+With the game closed, register the driver in the environment selected in step 3. The last command should show `C:\MWT\MWTAudio.dll`.
+
+```bash
+asio='HKLM\SOFTWARE\ASIO\MWT Core Audio'
+clsid='{94D1AA5F-679E-497D-AB40-C843A12F4567}'
+server="HKLM\\SOFTWARE\\Classes\\CLSID\\$clsid\\InprocServer32"
+run_windows reg.exe add "$asio" /v Description /d 'MWT Core Audio' /f /reg:64
+run_windows reg.exe add "$asio" /v CLSID /d "$clsid" /f /reg:64
+run_windows reg.exe add "$server" /ve /d 'C:\MWT\MWTAudio.dll' /f /reg:64
+run_windows reg.exe query "$server" /ve /reg:64
+```
+
+## 6. Configure your controller
+
+Connect your controller before opening SpiceCFG. Run the block for your runtime. Select the correct game profile, map your buttons, turntable and Start, test the inputs, then close SpiceCFG to save.
+
+**CrossOver**
+
+```bash
+xml="$prefix/drive_c/users/crossover/AppData/Roaming/spicetools.xml"
+bash spicecfg.command
+```
+
+**Gcenx Wine** — use this command whenever you need settings. In a new tab, first repeat the variable definitions in steps 2 and 3B and set `game="$prefix/drive_c/MWT"`.
+
+```bash
+xml="$prefix/drive_c/users/$USER/AppData/Roaming/spicetools.xml"
+(cd "$game" && run_windows 'C:\MWT\spicecfg.exe' -runas user -forcesoftware)
+```
+
+List the saved profile names and available modules. Copy the exact profile name for step 7. Choose the main game DLL from the module list.
+
+```bash
+/usr/bin/python3 - "$xml" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+for entry in ET.parse(sys.argv[1]).iter("game"):
+    print(entry.get("name", ""))
+PY
+ls "$game/modules"
+```
+
+## 7. Save the launcher settings
+
+Run `nano "$root/launch.conf"`. Paste these four lines and **replace every example**. Use plain text with no quotes or spaces around `=`. Spaces inside the profile name are fine. Press Control-O, Return, then Control-X.
 
 ```ini
-MWT_PROFILE=Example
+MWT_PROFILE=Example Profile
 MWT_MODULE=example.dll
 MWT_FLAGS=example
 MWT_CABINET=mode
 ```
 
-- `MWT_FLAGS` is the loader's option prefix without a leading dash. For a sound option named `-examplesounddevice`, use `example`. The cabinet flag combines the prefix and `MWT_CABINET`.
-- `MWT_MODULE` is the main application DLL in the private `modules` directory. Online play requires no additional server DLL.
-- For an additional legacy sound bank format, specify `MWT_BANK_EXT` without a leading dot. The adaptive tracker supports a specific set of chart layouts and cannot synchronize arbitrary programs.
-- You can set `MWT_CONTENTS` in the private file. File settings take precedence over environment variables.
+- `MWT_PROFILE` must match exactly one name from step 6.
+- `MWT_MODULE` is the main DLL filename, without its directory.
+- Find the sound device and cabinet options in your loader’s option list or `launcher/options.cpp`. If the sound flag is `-examplesounddevice`, use `example` for `MWT_FLAGS`. If the cabinet flag is `-examplemode`, use only `mode` for `MWT_CABINET`. Both values omit the dash.
 
-## Launchers
+For a custom data location, add `MWT_CONTENTS=` followed by the full path to `contents`, as printed by `echo "$content"`. Omit this line for the default layout. Paths are literal, so `~` and `$HOME` will not expand. The only other optional key is `MWT_BANK_EXT` for an additional legacy bank extension without the dot. Set `MWT_CONFIG` in Terminal to select a different settings file. File values take priority over environment variables.
 
-Open `spice.command` and choose a number from the table. You can also run `bash spice.command 1` from Terminal. Close the game and configuration utility before switching launchers.
+Verify the module, data link and profile together without starting the game. Look for `Setup checks passed`.
+
+```bash
+bash -eu -s -- "$game" "$xml" <<'CHECK'
+source ./runtime.sh
+test -f "$1/modules/$MWT_MODULE" || { echo "Check MWT_MODULE"; exit 1; }
+test "$1/data" -ef "${MWT_CONTENTS:-$PWD/../contents}/data" || { echo "Check data link"; exit 1; }
+/usr/bin/python3 session_profile.py "$2" /dev/null
+echo "Setup checks passed"
+CHECK
+```
+
+## Play
+
+Close SpiceCFG. Open `spice.command` or run `bash spice.command` in the repository folder. Choose **1** or **3** for your first test. Return selects **1**. Enter `q` to quit the menu.
 
 | Mode | CrossOver | Gcenx Wine |
 | --- | --- | --- |
-| Offline, manual | `1` | `3` |
-| Online | `2` | `4` |
-| Controller and settings utility | `spicecfg.command` | — |
+| Offline play | `1` | `3` |
+| Online play | `2` | `4` |
 
-## Online play
+Allow up to two minutes for startup. On the reference setup, **5** adds a local credit in the game, **Start** begins play and **Page Up** toggles the subscreen. Verify controls and sound offline before going online. Run only one session at a time.
 
-Configure your preferred server in your local SpiceCFG profile. Use the online launcher for your runtime. Wine can optionally use a separate `drive_c/MWT/wine-online.xml` profile. Both launchers keep the configured service and card settings for online play.
+For online play, save your service and card settings in SpiceCFG and select **2** or **4**. Wine can use a separate `C:\MWT\wine-online.xml` for online sessions. The launchers create a temporary profile and leave your saved XML unchanged. Offline mode clears service and card settings in that copy. Both modes clear the optional DLL list, so choose a service that works without additional DLLs.
 
-The launchers clear the optional DLL list (`k`) in the temporary session profile for both modes. Your saved profile stays unchanged. Servers that require a separate add-on are outside the scope of these launchers.
+## Troubleshooting
 
-## What the tools do
+| Symptom | What to check |
+| --- | --- |
+| Double-clicking does nothing | From the repository folder, run `bash spice.command` to see the error. Restore executable permissions with `chmod +x spice.command spicecfg.command` if needed. |
+| Missing files or data link | Check the mounted drive, `MWT_CONTENTS` and `ls -l "$game/data"`. The link must resolve to your actual `contents/data`. |
+| Missing or duplicate profile | Repeat step 6 in the same runtime. Check spelling, case and spaces. |
+| No sound | Check `coreaudio.log` in `C:\MWT` for ASIO startup errors. On CrossOver, try `MWT_AUDIO=wasapi bash spice.command 1`. |
+| Startup stops or graphics fail | Check `launch.log` in `C:\MWT`, the three x64 DLLs and the decoder from step 4. CrossOver settings errors go to `spicecfg-mac.log`. |
 
-- **Audio** bridges an eight-channel Windows ASIO stream to stereo Core Audio at 44.1 kHz. The optional CrossOver helper compares the backing track and scheduled sounds in memory. It can increase playback speed by up to 1.1% when a sustained timing error appears. This may raise pitch slightly. It takes time to converge, and some banks cannot be matched.
-- **Session profiles** derive a temporary profile from the local settings. Offline sessions also clear service and card settings.
-- **Graphics** includes a 120 Hz DXVK configuration. A 120 Hz display and consistent frame times are needed for smooth 120 FPS.
-
-The reference setup used Apple silicon, macOS 27, CrossOver 26.3 or Wine Devel 11.23, and Intel Mac components running under Rosetta. macOS 28 and ARM64 Wine with FEX have not been verified. This project is independent of the game publisher and the compatibility tool vendors.
-
-## Keep local files private
-
-The Git ignore rules allow only reviewed paths. Update the list when adding new source files. Keep bottles, prefixes, game folders, captures, logs, patches, crash dumps, login details and local profiles outside this checkout. Review staged changes before pushing and avoid force-adding ignored files.
+See [Build and setup](BUILD.md) for the full path list, optional audio helpers and diagnostics. Keep installation files, bottles, prefixes, profiles, logs and account details private. Review staged files before publishing changes.
