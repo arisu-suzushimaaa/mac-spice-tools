@@ -2,7 +2,7 @@
 
 Run a compatible Windows rhythm game on Apple silicon through CrossOver or Gcenx Wine. Graphics use Direct3D 9 → DXVK → MoltenVK → Metal.
 
-- **`spice.command`** opens the game menu. Press Return for CrossOver offline or enter a [mode number](#play).
+- **`spice.command`** lets you choose a [game mode](#play) and a **60 or 120 FPS** cap. Press Return twice for CrossOver offline at 120 FPS.
 - **`spicecfg.command`** opens controller and game settings in CrossOver. For standalone Wine, use the [Wine settings command](#6-configure-your-controller).
 
 This repository contains the launchers and audio helper source. You supply your own authorized installation, compatible Spice2x loader, Windows libraries and local settings. Keep all of them outside Git.
@@ -32,7 +32,7 @@ The table rates sustained gameplay over a full stage. “Possible” means the t
 
 **M5 Pro results.** On a 64 GB Mac with the supplied VSync settings, CrossOver averaged **119.97 FPS** over 40 seconds of gameplay. Of 4,800 frames, 4,799 came within 1 ms of the 8.33 ms target. One took 16.65 ms. Gcenx Wine averaged **119.96–120.00 FPS** across five separate 7,200-frame samples, one per stage. These figures measure frame presentation during play. Loading times, input latency and other chip variants are outside these tests.
 
-**Check your Mac.** In [System Settings → Displays](https://support.apple.com/en-ca/102297), select your main display. For 60 FPS, choose **60 Hz**. For 120 FPS, choose **120 Hz** or **ProMotion** if available. For external monitors, the cable and adapter must support the selected mode. The supplied VSync configuration caps output at 120 FPS. Check frame times over a full stage against **16.67 ms at 60 FPS** or **8.33 ms at 120 FPS**. An average can hide occasional slow frames.
+**Check your Mac.** In [System Settings → Displays](https://support.apple.com/en-ca/102297), select your main display. For 60 FPS, choose **60 Hz** or **120 Hz**. For 120 FPS, choose **120 Hz** or **ProMotion** if available. For external monitors, the cable and adapter must support the selected mode. Check frame times over a full stage against **16.67 ms at 60 FPS** or **8.33 ms at 120 FPS**. An average can hide occasional slow frames.
 
 ## 1. Choose one runtime
 
@@ -164,7 +164,7 @@ All three files should report `PE32+` and `x86-64`.
 
 ## 5. Set up audio
 
-In **Audio MIDI Setup**, select your output device and choose stereo at **44,100 Hz** if available. Set your main display to 120 Hz if supported. The supplied graphics configuration caps the frame rate at 120 FPS. Actual performance depends on the display and hardware.
+In **Audio MIDI Setup**, select your output device and choose stereo at **44,100 Hz** if available. Set your main display to 120 Hz if supported. You can choose the frame rate each time you launch the game.
 
 **CrossOver** can skip to [step 6](#6-configure-your-controller) for a first run with shared WASAPI. **Gcenx Wine requires the following bridge.** CrossOver users can also install it for ASIO output and [optional adaptive sync](BUILD.md#optional-crossover-adaptive-sync).
 
@@ -255,12 +255,19 @@ CHECK
 
 ## Play
 
-Close SpiceCFG. Open `spice.command` or run `bash spice.command` in the repository folder. Choose **1** or **3** for your first test. Return selects **1**. Enter `q` to quit the menu.
+Close SpiceCFG. Open `spice.command` or run `bash spice.command` in the repository folder.
+
+1. Choose a mode below. For a first test, select **1** or **3**. Return selects **1**.
+2. Type **60** or **120** and press Return. An empty response selects **120 FPS**. Enter `q` at either prompt to quit.
 
 | Mode | CrossOver | Gcenx Wine |
 | --- | --- | --- |
 | Offline play | `1` | `3` |
 | Online play | `2` | `4` |
+
+The cap applies to this launch only. It leaves your macOS refresh rate and saved graphics settings unchanged. Actual FPS depends on the display and hardware.
+
+For a Terminal shortcut, pass the mode first and the FPS cap second. For example, `bash spice.command 1 60` starts CrossOver offline at 60 FPS and `bash spice.command 4 120` starts Wine online at 120 FPS. A mode alone skips both prompts and defaults to 120 FPS.
 
 Allow up to two minutes for startup. On the reference setup, **5** adds a local credit in the game, **Start** begins play and **Page Up** toggles the subscreen. Verify controls and sound offline before going online. Run only one session at a time.
 

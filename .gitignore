@@ -26,6 +26,7 @@
 /tests/*
 !/tests/check.sh
 !/tests/test_profile.py
+!/tests/test_launcher.py
 !/runtime.sh
 !/spice.command
 !/spicecfg.command
