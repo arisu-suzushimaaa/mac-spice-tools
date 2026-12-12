@@ -1,0 +1,34 @@
+# Only reviewed source, documentation and launcher paths may be staged by default.
+/*
+!/.gitattributes
+!/.gitignore
+!/BUILD.md
+!/README.md
+!/SpiceCFG.command
+!/CrossOver Manual.command
+!/CrossOver Online.command
+!/Wine Online.command
+!/Wine.command
+!/mwt-vsync.conf
+!/session_profile.py
+!/Audio/
+/Audio/*
+!/Audio/build-tracker.sh
+!/Audio/build-wma.sh
+!/Audio/build.sh
+!/Audio/calibration.h
+!/Audio/control.h
+!/Audio/driver.cpp
+!/Audio/output.c
+!/Audio/stream.h
+!/Audio/test_clock.c
+!/Audio/test_clock.cpp
+!/Audio/test_output.c
+!/Audio/test_tracker.cpp
+!/Audio/tracker.cpp
+!/Audio/wma.c
+!/tests/
+/tests/*
+!/tests/check.sh
+!/tests/test_profile.py
+!/runtime.sh
