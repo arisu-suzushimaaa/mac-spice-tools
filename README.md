@@ -7,6 +7,24 @@ Run a compatible Windows rhythm game on Apple silicon through CrossOver or Gcenx
 
 This repository contains the launchers and audio helper source. You supply your own authorized installation, compatible Spice2x loader, Windows libraries and local settings. Keep all of them outside Git.
 
+## Apple silicon compatibility at 1080p
+
+**The M5 Pro reached 120 FPS in gameplay tests.** The launchers target 1920 × 1080 with a 120 FPS cap. To see 120 distinct frames per second, you also need a display running at 120 Hz or higher. **Unverified** means we have no comparable gameplay measurement for that chip.
+
+| Chip | Can it run at 120 FPS? | Display support |
+| --- | --- | --- |
+| A18 Pro (MacBook Neo) | Unverified. The built-in screen can show at most 60 FPS. | [60 Hz built-in display](https://www.rtings.com/laptop/reviews/apple/macbook-neo-a18-pro-2026). Apple lists [one external display up to 4K at 60 Hz](https://support.apple.com/en-us/126322). Check whether macOS offers 120 Hz at 1080p. |
+| M1 family | Unverified | [14-inch MacBook Pro with M1 Pro or Max](https://support.apple.com/en-ie/111902) supports up to 120 Hz. Check the external display mode on base M1 Macs. |
+| M2 family | Unverified | [14-inch MacBook Pro with M2 Pro or Max](https://support.apple.com/en-gb/111340) supports up to 120 Hz. Check the external display mode on base M2 Macs. |
+| M3 family | Unverified | The [14-inch M3 MacBook Pro](https://support.apple.com/en-gb/117735) supports up to 120 Hz. |
+| M4 family | Unverified | The [14-inch M4 MacBook Pro](https://support.apple.com/en-us/121552) supports up to 120 Hz. |
+| M5 (base) | Unverified | The [14-inch M5 MacBook Pro](https://support.apple.com/en-us/125405) supports up to 120 Hz. |
+| M5 Pro | **Yes, measured** in CrossOver and Gcenx Wine | Tested with a 120 Hz external display. |
+
+**M5 Pro results.** On a 64 GB Mac with the supplied VSync settings, CrossOver averaged **119.97 FPS** over 40 seconds of gameplay. Of 4,800 frames, 4,799 came within 1 ms of the 8.33 ms target. One took 16.65 ms. Gcenx Wine averaged **119.96–120.00 FPS** across five separate 7,200-frame samples, one per stage. These figures measure frame presentation during play. Loading times, input latency and other chip variants are outside these tests.
+
+**Check your Mac.** In [System Settings → Displays](https://support.apple.com/en-ca/102297), select the main display and choose **120 Hz** or **ProMotion** if available. For external monitors, the cable and adapter must also support the selected mode. To check consistency, compare frame times during a full stage with the **8.33 ms** target. A 120 FPS average can hide occasional slow frames.
+
 ## 1. Choose one runtime
 
 | | CrossOver | Gcenx Wine |
