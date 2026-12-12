@@ -4,6 +4,7 @@
 !/.gitignore
 !/BUILD.md
 !/README.md
+!/install.py
 !/mwt-vsync.conf
 !/session_profile.py
 !/Audio/
@@ -27,6 +28,7 @@
 !/tests/check.sh
 !/tests/test_profile.py
 !/tests/test_launcher.py
+!/tests/test_install.py
 !/runtime.sh
 !/spice.command
 !/spicecfg.command

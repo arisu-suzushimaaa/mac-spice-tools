@@ -5,7 +5,38 @@ Run a compatible Windows rhythm game on Apple silicon through CrossOver or Gcenx
 - **`spice.command`** lets you choose a [game mode](#play) and a **60 or 120 FPS** cap. Press Return twice for CrossOver offline at 120 FPS.
 - **`spicecfg.command`** opens controller and game settings in CrossOver. For standalone Wine, use the [Wine settings command](#6-configure-your-controller).
 
-This repository contains the launchers and audio helper source. You supply your own authorized installation, compatible Spice2x loader, Windows libraries and local settings. Keep all of them outside Git.
+This repository contains the launchers, installer and audio helper source. Supply your own authorized game files. Keep all private files and settings outside Git.
+
+## One-command setup
+
+On an Apple silicon Mac, install [Rosetta](https://support.apple.com/en-us/102527) and Apple Command Line Tools (`xcode-select --install`) if needed. Place the downloaded **mac-spice-tools** folder beside your private **contents** folder. The installer needs `data`, `dev`, `modules` and `prop` inside `contents`. It also copies `patches` if present. Close the game and SpiceCFG first.
+
+Open Terminal in **mac-spice-tools** and run this command for the free Wine setup.
+
+```bash
+/usr/bin/python3 install.py
+```
+
+To download the repository and install Wine in one step, run the following from the folder containing `contents`. Replace `OWNER` with the GitHub owner of the repository you trust.
+
+```bash
+git clone https://github.com/OWNER/mac-spice-tools.git mac-spice-tools && /usr/bin/python3 mac-spice-tools/install.py
+```
+
+The installer downloads and verifies [Wine Devel](https://github.com/Gcenx/macOS_Wine_builds/releases/tag/11.23), [Spice2x](https://github.com/spice2x/spice2x.github.io/releases/tag/26-11-20), [DXVK for Metal](https://github.com/alexhohn/DXVK-macOS/releases/tag/v1.10.3-metal-d3d9-1), [DirectX](https://www.microsoft.com/en-us/download/details.aspx?id=8109) and a [Zig compiler](https://pypi.org/project/ziglang/0.14.1/). It creates a private environment, links the large data folder, builds and registers the audio bridge, and derives the launcher settings from the installed module. Keep the drive connected while playing.
+
+When SpiceCFG opens, map your controller and close the window to save. After the checks pass, open [`spice.command`](#play) and choose **3** for Wine offline or **1** for CrossOver offline. Configure any online service yourself in SpiceCFG. The installer never starts the game or signs in.
+
+| Other setup options | Command |
+| --- | --- |
+| Use a licensed CrossOver installation in Applications | `/usr/bin/python3 install.py --crossover` |
+| Use a different private folder | `/usr/bin/python3 install.py --contents "/path/to/contents"` |
+| Check local paths without downloads or changes | `/usr/bin/python3 install.py --dry-run` |
+| Clone a local bundle and set up Wine from the folder containing the bundle and `contents` | `git clone mac-spice-tools.bundle mac-spice-tools && /usr/bin/python3 mac-spice-tools/install.py` |
+
+CrossOver setup creates the **WineTools** bottle if needed and installs its [decoder](BUILD.md#install-the-crossover-decoder). Both setups check pinned SHA-256 hashes before extracting packages. Verified downloads are cached in `~/Library/Caches/Mac Spice Tools`. The installer leaves the source folder intact and refuses to overwrite an unmanaged `C:\MWT` or conflicting `launch.conf`. Run the same command again to finish an interrupted configuration or check a completed setup.
+
+The numbered instructions below are the **manual setup** alternative. Use them if you need a different loader version or want to supply your own dependencies. Optional audio helpers are described in [BUILD.md](BUILD.md).
 
 ## Apple silicon compatibility at 1080p
 
