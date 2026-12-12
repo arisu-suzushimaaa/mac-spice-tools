@@ -9,20 +9,22 @@ This repository contains the launchers and audio helper source. You supply your 
 
 ## Apple silicon compatibility at 1080p
 
-**The base M4 and M5 are likely to sustain 120 FPS at 1920 × 1080.** Only the M5 Pro has been measured in this setup. The estimates below cover sustained gameplay with the supplied settings. “Possible” means a full stage at 120 FPS looks achievable under favorable conditions. “Borderline” means dips are expected.
+**At 1920 × 1080, 60 FPS looks achievable on the A18 Pro and likely on the M1 through M5.** For 120 FPS, the base M4 and M5 look promising. Only the M5 Pro has been tested here, at 120 FPS. All 60 FPS ratings are estimates.
 
-| Chip | Can it hold 120 FPS? | What to expect |
-| --- | --- | --- |
-| A18 Pro (MacBook Neo) | **Unlikely** | The [five-core GPU](https://support.apple.com/en-us/126322) may struggle to keep up. The [built-in screen is limited to 60 Hz](https://www.rtings.com/laptop/reviews/apple/macbook-neo-a18-pro-2026). Check for a 1080p 120 Hz mode before relying on an external display. |
-| M1 | **Unlikely to hold it** | May reach 120 FPS in lighter scenes. Expect dips during play. |
-| M1 Pro / Max | **Possible** | More GPU capacity than the base M1, though CPU time per frame may still limit consistency. |
-| M2 | **Borderline** | Worth trying at 1080p. Expect some dips on demanding stages. |
-| M2 Pro / Max | **Possible** | Better odds than the base M2, especially when graphics are the limiting factor. |
-| M3 | **Possible** | A reasonable target, with less margin for demanding scenes than the M4. |
-| M3 Pro / Max | **Likely** | The faster GPU should help sustain 120 FPS if the CPU keeps up. |
-| M4 / M4 Pro / M4 Max | **Likely** | The base M4 is a promising starting point. Pro and Max have more GPU capacity. |
-| M5 / M5 Max | **Likely** | Single-core performance is close to the tested M5 Pro. The base M5 has less GPU capacity. |
-| M5 Pro | **Yes, measured** | CrossOver and Gcenx Wine both averaged close to 120 FPS. Occasional slow frames still occurred. |
+The table rates sustained gameplay over a full stage. “Possible” means the target looks achievable under favorable conditions. “Borderline” means dips are expected.
+
+| Chip | 60 FPS | 120 FPS | What to expect |
+| --- | --- | --- | --- |
+| A18 Pro (MacBook Neo) | **Possible** | **Unlikely** | Start with 60 FPS on the [60 Hz built-in screen](https://www.rtings.com/laptop/reviews/apple/macbook-neo-a18-pro-2026). The [five-core GPU](https://support.apple.com/en-us/126322) may struggle in demanding scenes. |
+| M1 | **Likely** | **Unlikely** | Aim for 60 FPS. Lighter scenes may reach 120 FPS. |
+| M1 Pro / Max | **Likely** | **Possible** | More GPU capacity than the base M1, though CPU time per frame may still limit consistency at 120 FPS. |
+| M2 | **Likely** | **Borderline** | Expect steadier play at 60 FPS. Demanding stages may dip below 120 FPS. |
+| M2 Pro / Max | **Likely** | **Possible** | Better odds of holding 120 FPS than the base M2, especially when graphics are the limiting factor. |
+| M3 | **Likely** | **Possible** | Try 120 FPS on a compatible display and check for dips during a full stage. |
+| M3 Pro / Max | **Likely** | **Likely** | The faster GPU should help sustain 120 FPS if the CPU keeps up. |
+| M4 / M4 Pro / M4 Max | **Likely** | **Likely** | The base M4 looks promising for 120 FPS. Pro and Max have more GPU capacity. |
+| M5 / M5 Max | **Likely** | **Likely** | Single-core performance is close to the tested M5 Pro. The base M5 has less GPU capacity. |
+| M5 Pro | **Likely** | **Yes, measured** | CrossOver and Gcenx Wine both averaged close to 120 FPS. Occasional slow frames still occurred. |
 
 **How to read the estimates.** These are rough judgments based on the M5 Pro runs below and relative [single-core CPU](https://browser.geekbench.com/mac-benchmarks) and [Metal GPU](https://browser.geekbench.com/metal-benchmarks) benchmarks. The 120 FPS cap hides how much faster the test Mac could run. Benchmark scores alone cannot predict frame times through Wine. Cooling, background apps and the number of GPU cores can change the result.
 
@@ -30,7 +32,7 @@ This repository contains the launchers and audio helper source. You supply your 
 
 **M5 Pro results.** On a 64 GB Mac with the supplied VSync settings, CrossOver averaged **119.97 FPS** over 40 seconds of gameplay. Of 4,800 frames, 4,799 came within 1 ms of the 8.33 ms target. One took 16.65 ms. Gcenx Wine averaged **119.96–120.00 FPS** across five separate 7,200-frame samples, one per stage. These figures measure frame presentation during play. Loading times, input latency and other chip variants are outside these tests.
 
-**Check your Mac.** In [System Settings → Displays](https://support.apple.com/en-ca/102297), select the main display and choose **120 Hz** or **ProMotion** if available. For external monitors, the cable and adapter must also support the selected mode. To check consistency, compare frame times during a full stage with the **8.33 ms** target. A 120 FPS average can hide occasional slow frames.
+**Check your Mac.** In [System Settings → Displays](https://support.apple.com/en-ca/102297), select your main display. For 60 FPS, choose **60 Hz**. For 120 FPS, choose **120 Hz** or **ProMotion** if available. For external monitors, the cable and adapter must support the selected mode. The supplied VSync configuration caps output at 120 FPS. Check frame times over a full stage against **16.67 ms at 60 FPS** or **8.33 ms at 120 FPS**. An average can hide occasional slow frames.
 
 ## 1. Choose one runtime
 
