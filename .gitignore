@@ -4,11 +4,11 @@
 !/.gitignore
 !/BUILD.md
 !/README.md
-!/SpiceCFG.command
-!/CrossOver Manual.command
-!/CrossOver Online.command
-!/Wine Online.command
-!/Wine.command
+!/SpiceCFG - Settings.command
+!/Spice - Play - CrossOver Offline.command
+!/Spice - Play - CrossOver Online.command
+!/Spice - Play - Wine Online.command
+!/Spice - Play - Wine Offline.command
 !/mwt-vsync.conf
 !/session_profile.py
 !/Audio/
