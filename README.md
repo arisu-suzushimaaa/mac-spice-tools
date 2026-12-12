@@ -20,7 +20,7 @@ Open Terminal in **mac-spice-tools** and run this command for the free Wine setu
 To download the repository and install Wine in one step, run the following from the folder containing `contents`.
 
 ```bash
-git clone https://github.com/HenryChoi13/mac-spice-tools.git mac-spice-tools && /usr/bin/python3 mac-spice-tools/install.py
+git clone https://github.com/arisu-suzushimaaa/mac-spice-tools.git mac-spice-tools && /usr/bin/python3 mac-spice-tools/install.py
 ```
 
 The installer downloads and verifies [Wine Devel](https://github.com/Gcenx/macOS_Wine_builds/releases/tag/11.23), [Spice2x](https://github.com/spice2x/spice2x.github.io/releases/tag/26-11-20), [DXVK for Metal](https://github.com/alexhohn/DXVK-macOS/releases/tag/v1.10.3-metal-d3d9-1), [DirectX](https://www.microsoft.com/en-us/download/details.aspx?id=8109) and a [Zig compiler](https://pypi.org/project/ziglang/0.14.1/). It creates a private environment, links the large data folder, builds and registers the audio bridge, and derives the launcher settings from the installed module. Keep the drive connected while playing.
