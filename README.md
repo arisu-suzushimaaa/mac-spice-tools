@@ -1,6 +1,6 @@
 # Mac Wine Tools
 
-**Spice - Play** starts the game in the mode shown in the filename. **SpiceCFG - Settings** opens the configuration utility for controls and other settings. Close one before starting the other.
+**spice.command** opens the game mode menu. Press Return for offline manual play in CrossOver, or enter a number to choose another mode. **spicecfg.command** opens settings directly. Close one before starting the other.
 
 Launch scripts and a Core Audio bridge for running an existing Windows rhythm game setup on Apple silicon. The launchers target CrossOver or Gcenx Wine. The reference graphics setup uses Direct3D 9 → DXVK → MoltenVK → Metal.
 
@@ -28,7 +28,7 @@ workspace/
 ```
 
 ```bash
-MWT_CONTENTS="/path/to/contents" bash "./Spice - Play - CrossOver Offline.command"
+MWT_CONTENTS="/path/to/contents" bash "./spice.command" 1
 ```
 
 ## Private settings
@@ -49,13 +49,13 @@ MWT_CABINET=mode
 
 ## Launchers
 
-Start with a manual offline session. Close the game and configuration utility before switching launchers.
+Open `spice.command` and choose a number from the table. You can also run `bash spice.command 1` from Terminal. Close the game and configuration utility before switching launchers.
 
 | Mode | CrossOver | Gcenx Wine |
 | --- | --- | --- |
-| Offline, manual | `Spice - Play - CrossOver Offline.command` | `Spice - Play - Wine Offline.command` |
-| Online | `Spice - Play - CrossOver Online.command` | `Spice - Play - Wine Online.command` |
-| Controller and settings utility | `SpiceCFG - Settings.command` | — |
+| Offline, manual | `1` | `3` |
+| Online | `2` | `4` |
+| Controller and settings utility | `spicecfg.command` | — |
 
 ## Online play
 

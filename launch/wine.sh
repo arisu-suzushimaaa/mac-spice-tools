@@ -2,7 +2,7 @@
 # Standalone Gcenx Wine. Offline unless launched with --online.
 set -euo pipefail
 umask 077
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 source ./runtime.sh
 # The game stays outside this checkout. Accept an explicit contents directory.
 data_dir="${MWT_CONTENTS:-$PWD/../contents}/data"

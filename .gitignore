@@ -4,11 +4,6 @@
 !/.gitignore
 !/BUILD.md
 !/README.md
-!/SpiceCFG - Settings.command
-!/Spice - Play - CrossOver Offline.command
-!/Spice - Play - CrossOver Online.command
-!/Spice - Play - Wine Online.command
-!/Spice - Play - Wine Offline.command
 !/mwt-vsync.conf
 !/session_profile.py
 !/Audio/
@@ -32,3 +27,9 @@
 !/tests/check.sh
 !/tests/test_profile.py
 !/runtime.sh
+!/spice.command
+!/spicecfg.command
+!/launch/
+/launch/*
+!/launch/crossover.sh
+!/launch/wine.sh
