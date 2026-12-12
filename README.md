@@ -1,4 +1,4 @@
-# Mac Wine Tools
+# Mac Spice Tools
 
 Run a compatible Windows rhythm game on Apple silicon through CrossOver or Gcenx Wine. Graphics use Direct3D 9 → DXVK → MoltenVK → Metal.
 
@@ -50,11 +50,11 @@ The reference setup used macOS 27 and Intel components through [Rosetta](https:/
 
 Open Terminal. If `xcode-select -p` reports no developer tools, run `xcode-select --install` and wait for installation to finish.
 
-On GitHub, choose **Code → Download ZIP** and unzip it. Rename the extracted folder `mac-wine-tools`. Place it beside your private `contents` folder. If you received a Git bundle instead, run `git clone mac-wine-tools.bundle mac-wine-tools` from the folder containing the bundle.
+On GitHub, choose **Code → Download ZIP** and unzip it. Rename the extracted folder `mac-spice-tools`. Place it beside your private `contents` folder. If you received a Git bundle instead, run `git clone mac-spice-tools.bundle mac-spice-tools` from the folder containing the bundle.
 
 ```text
 workspace/
-├── mac-wine-tools/
+├── mac-spice-tools/
 │   ├── spice.command
 │   ├── spicecfg.command
 │   └── …
@@ -71,7 +71,7 @@ workspace/
 
 Use a 64-bit Spice2x release compatible with your installation. Keep its source checkout handy if you plan to build the audio bridge. The examples assume the layout above. You can keep `contents` on an external drive.
 
-Type `cd ` with a trailing space, drag the **mac-wine-tools** folder into Terminal and press Return. Run the following commands. The tests use synthetic inputs and do not start the game.
+Type `cd ` with a trailing space, drag the **mac-spice-tools** folder into Terminal and press Return. Run the following commands. The tests use synthetic inputs and do not start the game.
 
 ```bash
 /usr/bin/python3 --version
