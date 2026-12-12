@@ -1,4 +1,4 @@
-# Mac Spice Tools
+# Mac spice Tools
 
 Run a compatible Windows rhythm game on Apple silicon through CrossOver or Gcenx Wine. Graphics use Direct3D 9 → DXVK → MoltenVK → Metal.
 
