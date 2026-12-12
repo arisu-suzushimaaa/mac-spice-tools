@@ -9,17 +9,24 @@ This repository contains the launchers and audio helper source. You supply your 
 
 ## Apple silicon compatibility at 1080p
 
-**The M5 Pro reached 120 FPS in gameplay tests.** The launchers target 1920 × 1080 with a 120 FPS cap. To see 120 distinct frames per second, you also need a display running at 120 Hz or higher. **Unverified** means we have no comparable gameplay measurement for that chip.
+**The base M4 and M5 are likely to sustain 120 FPS at 1920 × 1080.** Only the M5 Pro has been measured in this setup. The estimates below cover sustained gameplay with the supplied settings. “Possible” means a full stage at 120 FPS looks achievable under favorable conditions. “Borderline” means dips are expected.
 
-| Chip | Can it run at 120 FPS? | Display support |
+| Chip | Can it hold 120 FPS? | What to expect |
 | --- | --- | --- |
-| A18 Pro (MacBook Neo) | Unverified. The built-in screen can show at most 60 FPS. | [60 Hz built-in display](https://www.rtings.com/laptop/reviews/apple/macbook-neo-a18-pro-2026). Apple lists [one external display up to 4K at 60 Hz](https://support.apple.com/en-us/126322). Check whether macOS offers 120 Hz at 1080p. |
-| M1 family | Unverified | [14-inch MacBook Pro with M1 Pro or Max](https://support.apple.com/en-ie/111902) supports up to 120 Hz. Check the external display mode on base M1 Macs. |
-| M2 family | Unverified | [14-inch MacBook Pro with M2 Pro or Max](https://support.apple.com/en-gb/111340) supports up to 120 Hz. Check the external display mode on base M2 Macs. |
-| M3 family | Unverified | The [14-inch M3 MacBook Pro](https://support.apple.com/en-gb/117735) supports up to 120 Hz. |
-| M4 family | Unverified | The [14-inch M4 MacBook Pro](https://support.apple.com/en-us/121552) supports up to 120 Hz. |
-| M5 (base) | Unverified | The [14-inch M5 MacBook Pro](https://support.apple.com/en-us/125405) supports up to 120 Hz. |
-| M5 Pro | **Yes, measured** in CrossOver and Gcenx Wine | Tested with a 120 Hz external display. |
+| A18 Pro (MacBook Neo) | **Unlikely** | The [five-core GPU](https://support.apple.com/en-us/126322) may struggle to keep up. The [built-in screen is limited to 60 Hz](https://www.rtings.com/laptop/reviews/apple/macbook-neo-a18-pro-2026). Check for a 1080p 120 Hz mode before relying on an external display. |
+| M1 | **Unlikely to hold it** | May reach 120 FPS in lighter scenes. Expect dips during play. |
+| M1 Pro / Max | **Possible** | More GPU capacity than the base M1, though CPU time per frame may still limit consistency. |
+| M2 | **Borderline** | Worth trying at 1080p. Expect some dips on demanding stages. |
+| M2 Pro / Max | **Possible** | Better odds than the base M2, especially when graphics are the limiting factor. |
+| M3 | **Possible** | A reasonable target, with less margin for demanding scenes than the M4. |
+| M3 Pro / Max | **Likely** | The faster GPU should help sustain 120 FPS if the CPU keeps up. |
+| M4 / M4 Pro / M4 Max | **Likely** | The base M4 is a promising starting point. Pro and Max have more GPU capacity. |
+| M5 / M5 Max | **Likely** | Single-core performance is close to the tested M5 Pro. The base M5 has less GPU capacity. |
+| M5 Pro | **Yes, measured** | CrossOver and Gcenx Wine both averaged close to 120 FPS. Occasional slow frames still occurred. |
+
+**How to read the estimates.** These are rough judgments based on the M5 Pro runs below and relative [single-core CPU](https://browser.geekbench.com/mac-benchmarks) and [Metal GPU](https://browser.geekbench.com/metal-benchmarks) benchmarks. The 120 FPS cap hides how much faster the test Mac could run. Benchmark scores alone cannot predict frame times through Wine. Cooling, background apps and the number of GPU cores can change the result.
+
+**Display support.** To see 120 distinct frames per second, use a display that supports at least 120 Hz. The 14-inch MacBook Pro offers ProMotion up to 120 Hz on [M1 Pro / Max](https://support.apple.com/en-ie/111902), [M2 Pro / Max](https://support.apple.com/en-gb/111340), [M3](https://support.apple.com/en-gb/117735), [M4](https://support.apple.com/en-us/121552) and [M5](https://support.apple.com/en-us/125405) models. If your built-in panel tops out at 60 Hz, check the available refresh rates on an external monitor.
 
 **M5 Pro results.** On a 64 GB Mac with the supplied VSync settings, CrossOver averaged **119.97 FPS** over 40 seconds of gameplay. Of 4,800 frames, 4,799 came within 1 ms of the 8.33 ms target. One took 16.65 ms. Gcenx Wine averaged **119.96–120.00 FPS** across five separate 7,200-frame samples, one per stage. These figures measure frame presentation during play. Loading times, input latency and other chip variants are outside these tests.
 
