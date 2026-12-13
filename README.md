@@ -255,6 +255,24 @@ PY
 ls "$game/modules"
 ```
 
+### Optional PHOENIXWAN recovery
+
+If your DJDAO PHOENIXWAN+ LMT repeatedly disappears and reconnects in macOS, try this before mapping buttons. Skip it if the connection is stable. The normal installer leaves USB recovery off.
+
+Run these commands from the repository with Apple Command Line Tools installed. This helper works independently of Wine, CrossOver and the game. It needs no game files or administrator privileges.
+
+```bash
+/usr/bin/python3 PHOENIXWAN/recovery.py install
+/usr/bin/python3 PHOENIXWAN/recovery.py status
+```
+
+The installer compiles and tests the helper locally, then starts a per-user LaunchAgent at login and immediately. If macOS asks about background items, allow the helper to run. It matches `Controller INF&BMS` (USB `1ccf:8048`). On the third detection within three seconds on one port, it asks the joystick input endpoint (`0x81`) to clear a USB halt. It skips ambiguous matches and stops after eight attempts per loop. It does not replace a driver, change firmware or remap buttons.
+
+- Run `/usr/bin/python3 PHOENIXWAN/recovery.py test` for a simulated reset loop without accessing USB.
+- Run `/usr/bin/python3 PHOENIXWAN/recovery.py observe` to watch for seven seconds without sending recovery requests. Reconnect the controller during that window. An already installed agent stays active.
+- Check `~/Library/Application Support/Mac Spice Tools/PHOENIXWAN/recovery.log` for detected resets. Verify the keys and platter in SpiceCFG after the connection stabilizes.
+- Run `/usr/bin/python3 PHOENIXWAN/recovery.py uninstall` to stop the agent and remove its login entry and binary. Local logs remain. A pre-existing installation with a different configuration is left alone.
+
 ## 7. Save the launcher settings
 
 Run `nano "$root/launch.conf"`. Paste these four lines and **replace every example**. Use plain text with no quotes or spaces around `=`. Spaces inside the profile name are fine. Press Control-O, Return, then Control-X.
@@ -310,6 +328,7 @@ For online play, save your service and card settings in SpiceCFG and select **2*
 | --- | --- |
 | Double-clicking does nothing | From the repository folder, run `bash spice.command` to see the error. Restore executable permissions with `chmod +x spice.command spicecfg.command` if needed. |
 | Missing files or data link | Check the mounted drive, `MWT_CONTENTS` and `ls -l "$game/data"`. The link must resolve to your actual `contents/data`. |
+| PHOENIXWAN repeatedly reconnects | See [optional PHOENIXWAN recovery](#optional-phoenixwan-recovery). |
 | Missing or duplicate profile | Repeat step 6 in the same runtime. Check spelling, case and spaces. |
 | No sound | Check `coreaudio.log` in `C:\MWT` for ASIO startup errors. On CrossOver, try `MWT_AUDIO=wasapi bash spice.command 1`. |
 | Startup stops or graphics fail | Check `launch.log` in `C:\MWT`, the three x64 DLLs and the decoder from step 4. CrossOver settings errors go to `spicecfg-mac.log`. |

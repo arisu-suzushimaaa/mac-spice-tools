@@ -36,3 +36,8 @@
 /launch/*
 !/launch/crossover.sh
 !/launch/wine.sh
+!/PHOENIXWAN/
+/PHOENIXWAN/*
+!/PHOENIXWAN/watch.c
+!/PHOENIXWAN/recovery.py
+!/tests/test_recovery.py
