@@ -46,7 +46,7 @@ if [[ "${MWT_AUDIO:-coreaudio}" == coreaudio && -x ./mwt-output && -r MWTAudio.d
     echo "Starting MWT Core Audio at 44.1 kHz."
     export MVK_CONFIG_PERFORMANCE_TRACKING=1 MVK_CONFIG_PERFORMANCE_LOGGING_FRAME_COUNT="${MWT_MVK_FRAMES:-120}" MVK_CONFIG_LOG_LEVEL=3
     output=./mwt-output
-    if [[ "${MWT_RATE:-auto}" == auto && "${MWT_SYNC:-1}" == 1 ]]; then
+    if [[ "${MWT_RATE:-1}" == auto && "${MWT_SYNC:-1}" == 1 ]]; then
         if [[ -x "$launcher/Audio/bin/mwt-sync" ]] && "$launcher/Audio/bin/mwt-sync" --check; then
             output="$launcher/Audio/bin/mwt-sync"
             set -- "$@" -avsverbose
@@ -55,7 +55,7 @@ if [[ "${MWT_AUDIO:-coreaudio}" == coreaudio && -x ./mwt-output && -r MWTAudio.d
             echo "Adaptive helper unavailable. Using the original Core Audio output."
         fi
     fi
-    MWT_CHECK_STARTUP=1 "$output" "$pcm" > "coreaudio.$$.log" 2>&1 &
+    MWT_RATE="${MWT_RATE:-1}" MWT_CHECK_STARTUP=1 "$output" "$pcm" > "coreaudio.$$.log" 2>&1 &
     output_pid=$!
     stop_output() {
         kill -TERM "$output_pid" 2>/dev/null || true

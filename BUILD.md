@@ -85,6 +85,22 @@ With the game closed, put `mwt-output` and `MWTAudio.dll` in the private `drive_
 
 The driver and helper share the fixed path `C:\MWT\coreaudio.pcm`. Run one instance per environment. CrossOver can also select shared WASAPI with `MWT_AUDIO=wasapi`.
 
+### Audio timing and recovery
+
+The ASIO thread checks the queue after a short relative wait (0.8 ms requested). If a wait lasts at least 2 ms, the thread yields between checks for up to 80 ms. A one-second cooldown limits this extra work. Only consumption by Core Audio triggers a buffer request. If the thread wait is unavailable or fails, the driver falls back to the previous 1 ms sleep loop.
+
+Both launchers default to fixed 1:1 playback. When the device alternates between 117 and 118 frames the bridge requests a stable 128-frame ASIO block and returns exactly the requested frame count. After an underrun it counts the missing frames and discards the corresponding late samples as the queue refills. A sound inside a dropout can be lost. A backlog longer than 250 ms restarts the stream. This does not change the game's offset or judgement settings.
+
+In `coreaudio.log`, `missing` counts frames replaced by silence. After a brief shortage, `skipped` should catch up with `missing` and `pending` should return to zero. `resets` counts long interruptions. These counters cannot measure the physical latency between a key press and playback.
+
+| Environment setting | Effect on the next launch |
+| --- | --- |
+| `MWT_ASIO_TIMER=0` | Use the previous 1 ms sleep loop. |
+| `MWT_RECOVER=0` | Disable fixed-speed recovery and keep the device's original block request. |
+| `MWT_RATE=auto` | Use the previous startup rate check or the optional adaptive helper if installed and enabled. |
+
+Run `bash tests/check.sh` to exercise the audio callback with synthetic stereo samples, stalls, cursor rollover and device restarts. The tests do not launch the game.
+
 ### Optional CrossOver adaptive sync
 
 The optional helper compares the backing track with scheduled sounds. It can speed up playback by up to 1.1% to compensate for sustained drift. This can raise pitch slightly. It takes time to converge and supports only certain chart and sound bank formats.
@@ -96,7 +112,7 @@ bash Audio/build-tracker.sh
 ./Audio/bin/mwt-sync --check
 ```
 
-This builds the native helper and runs synthetic timing and stream tests. Leave the resulting binary in `Audio/bin`. In automatic mode the launcher uses the helper when its startup check succeeds. It enables local file-open logging to identify song changes. The tracker reads private chart and audio files locally. Its log reports alignment, timing estimates and rate changes. Keep the log private. Use `MWT_SYNC=0` to compare the original helper or `MWT_RATE=1` to force normal speed.
+This builds the native helper and runs synthetic timing and stream tests. Leave the resulting binary in `Audio/bin`. Set `MWT_RATE=auto` to use the helper when its startup check succeeds. It enables local file-open logging to identify song changes. The tracker reads private chart and audio files locally. Its log reports alignment, timing estimates and rate changes. Keep the log private. Use `MWT_SYNC=0` to compare the original helper or `MWT_RATE=1` to force normal speed.
 
 ### WMA decoding
 

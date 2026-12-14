@@ -15,7 +15,9 @@ static void startup_test(int cadence, int stall, int loading, int reports, int e
     assert(check_startup(log,&lost)==expected);
     fclose(log);
 }
+#include "test_recovery.c"
 int main(void) {
+    test_recovery();
     startup_test(1000,0,470,21,0);
     startup_test(1000,17,470,21,1);
     startup_test(1001,15,470,21,1);

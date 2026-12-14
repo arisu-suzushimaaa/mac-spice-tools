@@ -14,6 +14,12 @@
 #include "control.h"
 #include <pthread.h>
 static Control control;
+// One device per helper. In fixed-clock mode reserve is a temporary refill
+// request for expired source frames, never a rate or latency setting.
+static struct {
+    int enabled;
+    uint32_t pending, skipped, resets;
+} recovery;
 static volatile sig_atomic_t quit;
 static void finish(int sig){quit=1;}
 // One clock for both channels. Keep fractional phase across rate changes.
@@ -62,10 +68,12 @@ static OSStatus render(void *ctx, AudioUnitRenderActionFlags *flags, const Audio
     Stream *s=ctx;
     if(out->mNumberBuffers!=1 || !out->mBuffers[0].mData || frames>CAP/4) return kAudio_ParamError;
     float *dst=out->mBuffers[0].mData;
-    put(s->period,frames);
+    // A fractional 117/118 device cadence needs a stable producer block.
+    // Leave the adaptive and explicitly selected legacy modes unchanged.
+    put(s->period,recovery.enabled && (frames==117 || frames==118)?128u:frames);
     put(s->cycles,get(s->cycles)+1);
     uint32_t r=get(s->readPos), w=get(s->writePos), avail=w-r;
-    uint32_t extra=get(s->reserve);
+    uint32_t extra=recovery.enabled?0:get(s->reserve);
     uint32_t ppm=extra?1000:0;
     if(control.enabled){
         uint32_t target=get(control.target);
@@ -80,6 +88,10 @@ static OSStatus render(void *ctx, AudioUnitRenderActionFlags *flags, const Audio
     }else if(extra)put(s->reserve,extra=(frames+PHASES-1)/PHASES);
     if(!get(s->running) || avail>CAP || (!get(s->active) && avail<frames+extra)){
         memset(dst,0,frames*8);
+        if(recovery.enabled){
+            put(recovery.pending,0u);
+            put(s->reserve,0u);
+        }
         put(s->active,0);
         return noErr;
     }
@@ -91,6 +103,17 @@ static OSStatus render(void *ctx, AudioUnitRenderActionFlags *flags, const Audio
         put(s->readPos,r+consumed);
         return noErr;
     }
+    // The device clock already passed the silence we sent. Retire exactly
+    // that much stale PCM before copying new audio. Never read unwritten data
+    // or advance readPos past writePos, including at 32-bit wraparound.
+    uint32_t due=recovery.enabled?get(recovery.pending):0;
+    uint32_t skip=avail<due?avail:due;
+    if(skip){
+        r+=skip;
+        avail-=skip;
+        due-=skip;
+        put(recovery.skipped,get(recovery.skipped)+skip);
+    }
     uint32_t take=avail<frames?avail:frames;
     uint32_t first=CAP-r%CAP;
     if(first>take)first=take;
@@ -100,6 +123,22 @@ static OSStatus render(void *ctx, AudioUnitRenderActionFlags *flags, const Audio
         memset(dst+take*2,0,(frames-take)*8);
         put(s->missing,get(s->missing)+frames-take);
         put(s->late,get(s->late)+1);
+    }
+    if(recovery.enabled && (skip || take<frames)){
+        due+=frames-take;
+        // Treat a long pause as a restart. Don't drain a whole song after
+        // suspend, or run an unbounded burst of ASIO callbacks.
+        if(due>RATE/4){
+            due=0;
+            put(recovery.resets,get(recovery.resets)+1);
+            put(s->active,0u);
+        }
+        put(recovery.pending,due);
+        // Up to 16 extra blocks per device pull. Publish the watermark
+        // before freeing ring space, so the existing pump can refill at once.
+        uint32_t limit=16*get(s->nsamples);
+        if(limit>CAP/4)limit=CAP/4;
+        put(s->reserve,due<limit?due:limit);
     }
     if(avail>get(s->maxQueued))put(s->maxQueued,avail);
     put(s->readPos,r+take);
@@ -125,6 +164,9 @@ int main(int argc,char **argv){
     control.enabled=!ratio||!strcmp(ratio,"auto");
     if(control.enabled)automatic=0;
 #endif
+    const char *recover=getenv("MWT_RECOVER");
+    recovery.enabled=!automatic && !force && !control.enabled && (!recover || strcmp(recover,"0"));
+    if(recovery.enabled)puts("Fixed clock: discard expired PCM after shortfalls");
     if(automatic || force || control.enabled)prepare_filter();
     if(force)put(s->reserve,1u);
     AudioComponentDescription desc={kAudioUnitType_Output,kAudioUnitSubType_DefaultOutput,kAudioUnitManufacturer_Apple,0,0};
@@ -145,6 +187,7 @@ int main(int argc,char **argv){
     int started=control.enabled && pthread_create(&worker,NULL,follow_chart,&control)==0;
 #endif
     printf("READY %.0f Hz, %u frames per callback, ratio %.3f\n",format.mSampleRate,get(s->period),get(s->reserve)?1.001:1.0);
+    uint32_t lastSkipped=0,lastResets=0;
     for(int sec=0;!quit;sec++){
         sleep(1);
         // The ASIO driver starts after the launcher opens this run's log.
@@ -161,6 +204,11 @@ int main(int argc,char **argv){
             }
         }
         if(!get(s->running)&&sec%10)continue;
+        if(recovery.enabled && (lastSkipped!=get(recovery.skipped) || lastResets!=get(recovery.resets) || get(recovery.pending))){
+            lastSkipped=get(recovery.skipped);
+            lastResets=get(recovery.resets);
+            printf("Recovery: skipped=%u pending=%u resets=%u\n",lastSkipped,get(recovery.pending),lastResets);
+        }
         if(control.enabled && (get(control.applied)||get(control.target)))
             printf("Sync: applied %u ppm, cumulative extra %u frames\n",get(control.applied),get(control.extra));
         uint32_t r=get(s->readPos),w=get(s->writePos);

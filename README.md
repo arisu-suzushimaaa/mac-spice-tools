@@ -199,6 +199,10 @@ In **Audio MIDI Setup**, select your output device and choose stereo at **44,100
 
 **CrossOver** can skip to [step 6](#6-configure-your-controller) for a first run with shared WASAPI. **Gcenx Wine requires the following bridge.** CrossOver users can also install it for ASIO output and [optional adaptive sync](BUILD.md#optional-crossover-adaptive-sync).
 
+The ASIO bridge now uses shorter audio thread waits and plays at the original speed by default. After a brief audio dropout it discards samples that are already late. The gap may still be audible. See [audio timing and recovery](BUILD.md#audio-timing-and-recovery) for diagnostics and overrides.
+
+**Upgrading an existing bridge** — Close the game, update this checkout, set `game="$prefix/drive_c/MWT"` as in step 4, then rebuild and copy both files below. The one-command installer checks an existing installation and leaves its binaries in place. You can skip registration if the driver is already registered at the same path.
+
 Download [Zig 0.14.1](https://ziglang.org/download/) for Apple silicon and extract it. Replace both example paths below. `ASIO_INCLUDE` must contain `iasiodrv.h`. `ZIG` must point to the executable.
 
 ```bash

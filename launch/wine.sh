@@ -52,7 +52,7 @@ if [[ "$online" == 1 ]]; then
 else
     echo "Starting Gcenx Wine offline. Press 5 for a local credit and Page Up for the subscreen."
 fi
-MWT_CHECK_STARTUP=1 ./mwt-output "$game/coreaudio.pcm" > "audio.$$.log" 2>&1 &
+MWT_RATE="${MWT_RATE:-1}" MWT_CHECK_STARTUP=1 ./mwt-output "$game/coreaudio.pcm" > "audio.$$.log" 2>&1 &
 pid=$!
 for attempt in {1..60}; do
     if ! kill -0 "$pid" 2>/dev/null || grep -q '^READY ' "audio.$$.log"; then break; fi

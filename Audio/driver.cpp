@@ -90,16 +90,18 @@ struct Audio final : IAsio {
     long future(long,void*) override{return ASE_NotPresent;}
     long output_ready() override{return ASE_NotPresent;}
 } driver;
+#include "refill_wait.h"
 static DWORD WINAPI pump(void *arg){
     auto *a=(Audio*)arg;
     Stream *s=stream;
     SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_HIGHEST);
     timeBeginPeriod(1);
+    RefillWait refill;
     uint32_t n=a->block,w=get(s->writePos),flip=0;
     put(s->running,1u);
     while(get(a->run)&&get(s->magic)==SIGNATURE){
         // Reserve enough input to cover a fractional-rate pull on the next callback.
-        if(w-get(s->readPos)>=get(s->period)+get(s->reserve)){Sleep(1);continue;}
+        if(w-get(s->readPos)>=get(s->period)+get(s->reserve)){refill.wait();continue;}
         a->cb.buffer_switch(flip,1);
         uint32_t peaks[8]={},peak=0,clips=0;
         auto &channels=pcm[flip];
