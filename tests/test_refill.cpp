@@ -34,32 +34,49 @@ static auto GetProcAddress(HMODULE,const char *name){
 }
 #include "../Audio/refill_wait.h"
 int main(){
-    RefillWait waiter;
+    constexpr uint64_t ms=1000000;
+    RefillWait waiter(17);
     elapsed=900000;
-    waiter.wait();waiter.wait();
+    waiter.wait(17);waiter.wait(17);
     assert(delays==2 && !sleeps && !yields);
-    elapsed=10000000;
-    waiter.wait();
-    auto late=now;
-    for(int i=0;i<80;i++){
-        waiter.wait();
-        now+=1000000;
-    }
-    assert(yields==80 && delays==3);
-    waiter.wait();waiter.wait();
-    assert(delays==5 && yields==80);
-    now=late+1000000000;
-    waiter.wait();waiter.wait();
-    assert(delays==6 && yields==81);
+    // A small late wake must leave room for a larger one 250 ms later.
+    elapsed=2500000;
+    waiter.wait(17);
+    const auto late=now;
+    for(int i=0;i<12;i++){waiter.wait(17);now+=ms;}
+    assert(yields==12 && delays==3);
+    elapsed=900000;
+    waiter.wait(17);
+    assert(delays==4);
+    now=late+250*ms;
+    elapsed=10*ms;
+    waiter.wait(17);
+    for(int i=0;i<64;i++){waiter.wait(17);now+=ms;}
+    assert(yields==76 && delays==5);
+    // A missed buffer alone can trigger protection. Repeated misses
+    // exhaust the remaining credit, then normal waits resume.
+    elapsed=900000;
+    waiter.wait(18);
+    assert(yields==77);
+    now+=22*ms;
+    waiter.wait(19);
+    assert(delays==6);
+    now+=1000*ms;
+    waiter.wait(20);
+    assert(yields==78);
+    now+=64*ms;
+    waiter.wait(20);
+    assert(delays==7);
+
     unavailable=true;
-    RefillWait missing;
-    missing.wait();
+    RefillWait missing(0);
+    missing.wait(1);
     unavailable=false;disabled=true;
-    RefillWait old;
-    old.wait();
+    RefillWait old(0);
+    old.wait(1);
     disabled=false;fail=true;
-    RefillWait broken;
-    broken.wait();broken.wait();
-    assert(sleeps==3 && delays==7 && yields==81);
-    puts("OK: ordinary wakes, clustered late wakes, cooldown, fallback and opt-out");
+    RefillWait broken(0);
+    broken.wait(0);broken.wait(0);
+    assert(sleeps==3 && delays==8 && yields==78);
+    puts("OK: ordinary wakes, clustered delays, missing audio, budget refill, fallback and opt-out");
 }

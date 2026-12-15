@@ -87,15 +87,18 @@ The driver and helper share the fixed path `C:\MWT\coreaudio.pcm`. Run one insta
 
 ### Audio timing and recovery
 
-The ASIO thread checks the queue after a short relative wait (0.8 ms requested). If a wait lasts at least 2 ms, the thread yields between checks for up to 80 ms. A one-second cooldown limits this extra work. Only consumption by Core Audio triggers a buffer request. If the thread wait is unavailable or fails, the driver falls back to the previous 1 ms sleep loop.
+The ASIO thread normally requests a 0.8 ms wait. When a wake takes at least 2 ms but less than 5 ms, it yields between queue checks for up to 12 ms. A missed buffer or a wake lasting at least 5 ms can trigger up to 64 ms of more frequent checks. The thread has an 80 ms budget for this extra work, replenished at 80 ms per second. Core Audio consumption still determines when the driver requests another block. If the thread wait is unavailable or fails, the driver falls back to the previous 1 ms sleep loop.
 
 Both launchers default to fixed 1:1 playback. When the device alternates between 117 and 118 frames the bridge requests a stable 128-frame ASIO block and returns exactly the requested frame count. After an underrun it counts the missing frames and discards the corresponding late samples as the queue refills. A sound inside a dropout can be lost. A backlog longer than 250 ms restarts the stream. This does not change the game's offset or judgement settings.
 
-In `coreaudio.log`, `missing` counts frames replaced by silence. After a brief shortage, `skipped` should catch up with `missing` and `pending` should return to zero. `resets` counts long interruptions. These counters cannot measure the physical latency between a key press and playback.
+In fixed-speed mode, the helper compares the last 64 real stereo frames with earlier audio in a 512-frame history. If it finds a close match, it continues that waveform and fades to silence over at most 176 frames (about 4 ms). Otherwise it fades the last sample over 24 frames (about 0.54 ms). This affects only missing frames. The helper never waits for future samples, moves a valid frame or writes synthesized audio back to the shared buffer.
+
+In `coreaudio.log`, `missing` counts all unavailable frames. `concealed` counts the subset processed by the short fade or waveform continuation. After a brief shortage, `skipped` should catch up with `missing` and `pending` should return to zero. `resets` counts long interruptions. These counters cannot measure the physical latency between a key press and playback.
 
 | Environment setting | Effect on the next launch |
 | --- | --- |
 | `MWT_ASIO_TIMER=0` | Use the previous 1 ms sleep loop. |
+| `MWT_CONCEAL=0` | Use silence for missing frames while keeping fixed-speed recovery. |
 | `MWT_RECOVER=0` | Disable fixed-speed recovery and keep the device's original block request. |
 | `MWT_RATE=auto` | Use the previous startup rate check or the optional adaptive helper if installed and enabled. |
 

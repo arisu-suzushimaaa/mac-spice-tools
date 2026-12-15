@@ -14,10 +14,12 @@
 !/Audio/build.sh
 !/Audio/calibration.h
 !/Audio/control.h
+!/Audio/conceal.h
 !/Audio/driver.cpp
 !/Audio/refill_wait.h
 !/Audio/output.c
 !/Audio/stream.h
+!/Audio/test_conceal.c
 !/Audio/test_clock.c
 !/Audio/test_clock.cpp
 !/Audio/test_output.c

@@ -13,6 +13,7 @@
 #include "calibration.h"
 #include "control.h"
 #include <pthread.h>
+#include "conceal.h"
 static Control control;
 // One device per helper. In fixed-clock mode reserve is a temporary refill
 // request for expired source frames, never a rate or latency setting.
@@ -92,6 +93,7 @@ static OSStatus render(void *ctx, AudioUnitRenderActionFlags *flags, const Audio
             put(recovery.pending,0u);
             put(s->reserve,0u);
         }
+        forget_audio();
         put(s->active,0);
         return noErr;
     }
@@ -119,8 +121,9 @@ static OSStatus render(void *ctx, AudioUnitRenderActionFlags *flags, const Audio
     if(first>take)first=take;
     memcpy(dst,s->stereo[r%CAP],first*8);
     if(take>first)memcpy(dst+first*2,s->stereo,(take-first)*8);
+    if(gap.enabled)remember_audio(dst,take);
     if(take<frames){
-        memset(dst+take*2,0,(frames-take)*8);
+        fill_gap(dst+take*2,frames-take);
         put(s->missing,get(s->missing)+frames-take);
         put(s->late,get(s->late)+1);
     }
@@ -131,6 +134,7 @@ static OSStatus render(void *ctx, AudioUnitRenderActionFlags *flags, const Audio
         if(due>RATE/4){
             due=0;
             put(recovery.resets,get(recovery.resets)+1);
+            forget_audio();
             put(s->active,0u);
         }
         put(recovery.pending,due);
@@ -166,6 +170,9 @@ int main(int argc,char **argv){
 #endif
     const char *recover=getenv("MWT_RECOVER");
     recovery.enabled=!automatic && !force && !control.enabled && (!recover || strcmp(recover,"0"));
+    const char *mask=getenv("MWT_CONCEAL");
+    gap.enabled=recovery.enabled && (!mask || strcmp(mask,"0"));
+    if(gap.enabled)puts("Fixed clock: bounded stereo gap concealment");
     if(recovery.enabled)puts("Fixed clock: discard expired PCM after shortfalls");
     if(automatic || force || control.enabled)prepare_filter();
     if(force)put(s->reserve,1u);
@@ -207,7 +214,7 @@ int main(int argc,char **argv){
         if(recovery.enabled && (lastSkipped!=get(recovery.skipped) || lastResets!=get(recovery.resets) || get(recovery.pending))){
             lastSkipped=get(recovery.skipped);
             lastResets=get(recovery.resets);
-            printf("Recovery: skipped=%u pending=%u resets=%u\n",lastSkipped,get(recovery.pending),lastResets);
+            printf("Recovery: skipped=%u pending=%u resets=%u concealed=%u\n",lastSkipped,get(recovery.pending),lastResets,get(gap.filled));
         }
         if(control.enabled && (get(control.applied)||get(control.target)))
             printf("Sync: applied %u ppm, cumulative extra %u frames\n",get(control.applied),get(control.extra));
